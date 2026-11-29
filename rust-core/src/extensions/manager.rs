@@ -4,7 +4,6 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
-
 #[derive(Serialize, Deserialize)]
 pub struct ExtensionState {
     pub enabled: bool,
@@ -13,7 +12,6 @@ pub struct ExtensionState {
     #[serde(default)]
     pub granted_hosts: Vec<String>,
 }
-
 impl Default for ExtensionState {
     fn default() -> Self {
         Self {
@@ -23,13 +21,11 @@ impl Default for ExtensionState {
         }
     }
 }
-
 #[derive(Default)]
 pub struct ExtensionManager {
     root: PathBuf,
     states_path: PathBuf,
 }
-
 impl ExtensionManager {
     pub fn new(root: impl Into<PathBuf>) -> Result<Self, String> {
         let root = root.into();
@@ -40,11 +36,9 @@ impl ExtensionManager {
             states_path: states,
         })
     }
-
     pub fn install(&self, archive: &Path) -> Result<Extension, String> {
         install_zip(archive, &self.root)
     }
-
     pub fn installed(&self) -> Result<Vec<Extension>, String> {
         let states = self.load_states()?;
         let mut list = Vec::new();
@@ -63,7 +57,6 @@ impl ExtensionManager {
         }
         Ok(list)
     }
-
     pub fn set_enabled(&self, name: &str, enabled: bool) -> Result<(), String> {
         let dir = self.root.join(slug(name));
         if !dir.join("manifest.json").exists() {
@@ -73,7 +66,6 @@ impl ExtensionManager {
         s.entry(name.to_string()).or_default().enabled = enabled;
         self.save_states(&s)
     }
-
     pub fn remove(&self, name: &str) -> Result<bool, String> {
         let dir = self.root.join(slug(name));
         if !dir.exists() {
@@ -85,11 +77,9 @@ impl ExtensionManager {
         self.save_states(&states)?;
         Ok(true)
     }
-
     pub fn state(&self, name: &str) -> Result<ExtensionState, String> {
         Ok(self.load_states()?.remove(name).unwrap_or_default())
     }
-
     pub fn grant(&self, name: &str, permission: &str, host: bool) -> Result<(), String> {
         let mut s = self.load_states()?;
         let state = s.entry(name.to_string()).or_default();
@@ -103,7 +93,6 @@ impl ExtensionManager {
         }
         self.save_states(&s)
     }
-
     fn load_states(&self) -> Result<std::collections::HashMap<String, ExtensionState>, String> {
         if !self.states_path.exists() {
             return Ok(Default::default());
@@ -111,7 +100,6 @@ impl ExtensionManager {
         serde_json::from_slice(&fs::read(&self.states_path).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())
     }
-
     fn save_states(
         &self,
         s: &std::collections::HashMap<String, ExtensionState>,
@@ -123,7 +111,6 @@ impl ExtensionManager {
         .map_err(|e| e.to_string())
     }
 }
-
 fn slug(name: &str) -> String {
     let s: String = name
         .chars()

@@ -129,7 +129,6 @@ pub fn install_zip(zip_path: &Path, install_root: &Path) -> Result<Extension, St
     }
     result
 }
-
 fn slug(name: &str) -> String {
     let s: String = name
         .chars()

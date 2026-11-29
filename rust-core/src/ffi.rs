@@ -34,6 +34,10 @@ fn to_c_string(s: impl AsRef<str>) -> *mut c_char {
 }
 
 /// Free a string previously returned by this FFI.
+///
+/// # Safety
+///
+/// `s` must be null or a pointer previously returned by this FFI, and must not be freed twice.
 #[no_mangle]
 pub unsafe extern "C" fn rb_string_free(s: *mut c_char) {
     if !s.is_null() {
@@ -43,6 +47,10 @@ pub unsafe extern "C" fn rb_string_free(s: *mut c_char) {
 
 /// Normalize an address (search query or URL). Returns a newly allocated string
 /// or null on error. Caller must free with `rb_string_free`.
+///
+/// # Safety
+///
+/// `input` must be a valid, NUL-terminated C string (or null).
 #[no_mangle]
 pub unsafe extern "C" fn rb_normalize_address(input: *const c_char) -> *mut c_char {
     if input.is_null() {
@@ -59,6 +67,10 @@ pub unsafe extern "C" fn rb_normalize_address(input: *const c_char) -> *mut c_ch
 }
 
 /// Open a new tab. Returns tab id (UUID string) or null on error.
+///
+/// # Safety
+///
+/// `address` must be a valid, NUL-terminated C string (or null).
 #[no_mangle]
 pub unsafe extern "C" fn rb_open_tab(address: *const c_char, private: bool) -> *mut c_char {
     if address.is_null() {
@@ -75,6 +87,10 @@ pub unsafe extern "C" fn rb_open_tab(address: *const c_char, private: bool) -> *
 
 /// List installed extensions as a simple JSON array string.
 /// Caller must free the result.
+///
+/// # Safety
+///
+/// `extensions_dir` must be a valid, NUL-terminated C string (or null).
 #[no_mangle]
 pub unsafe extern "C" fn rb_list_extensions(extensions_dir: *const c_char) -> *mut c_char {
     let dir = if extensions_dir.is_null() {
@@ -113,6 +129,10 @@ pub unsafe extern "C" fn rb_list_extensions(extensions_dir: *const c_char) -> *m
 
 /// Install an extension archive (ZIP or CRX3). Returns JSON of the installed
 /// extension or null on error.
+///
+/// # Safety
+///
+/// `archive_path` and `extensions_dir` must be valid, NUL-terminated C strings (or null).
 #[no_mangle]
 pub unsafe extern "C" fn rb_install_extension(
     archive_path: *const c_char,
@@ -156,6 +176,10 @@ pub unsafe extern "C" fn rb_install_extension(
 
 /// Enable or disable an extension by name.
 /// Returns 1 on success, 0 on failure.
+///
+/// # Safety
+///
+/// `name` and `extensions_dir` must be valid, NUL-terminated C strings (or null).
 #[no_mangle]
 pub unsafe extern "C" fn rb_set_extension_enabled(
     name: *const c_char,
