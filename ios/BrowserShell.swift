@@ -1,4 +1,5 @@
 import SwiftUI
+import Compression
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
@@ -12,6 +13,7 @@ struct BrowserShell: View {
   @State private var showTabs = false
   @State private var showExtensions = false
   @State private var showFolderPicker = false
+  @State private var tempUnpackDir: URL? = nil
   @State private var showBookmarks = false
   @State private var showHistory = false
   @State private var showEnableConfirmation = false
@@ -103,7 +105,8 @@ struct BrowserShell: View {
       ExtensionPopupView(fileURL: item.url, rootURL: item.rootURL).ignoresSafeArea()
     }
     .fileImporter(
-      isPresented: $showFolderPicker, allowedContentTypes: [.folder],
+      isPresented: $showFolderPicker,
+      allowedContentTypes: [.folder, .zip, UTType(filenameExtension: "crx") ?? .data],
       allowsMultipleSelection: false, onCompletion: importExtensionFolder
     )
     .confirmationDialog(
@@ -419,9 +422,10 @@ struct BrowserShell: View {
     NavigationStack {
       List {
         Section {
-          Button("Import extension folder") {
+          Button("Import extension (folder / .zip / .crx)") {
             showExtensions = false
-            showFolderPicker = true
+            // Đợi sheet đóng hẳn rồi mới mở bộ chọn, nếu không iOS sẽ bỏ qua yêu cầu.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { showFolderPicker = true }
           }
           Text(
             "Unpacked Manifest V3 extensions only. Content scripts, CSS, popup pages, and basic storage are supported; compatibility is limited."
@@ -473,9 +477,24 @@ struct BrowserShell: View {
     }
   }
   private func importExtensionFolder(_ result: Result<[URL], Error>) {
-    guard case .success(let urls) = result, let source = urls.first else { return }
-    let access = source.startAccessingSecurityScopedResource()
-    defer { if access { source.stopAccessingSecurityScopedResource() } }
+    guard case .success(let urls) = result, let picked = urls.first else { return }
+    let access = picked.startAccessingSecurityScopedResource()
+    defer {
+      cleanUpTempUnpack()
+      if access { picked.stopAccessingSecurityScopedResource() }
+    }
+    var source = picked
+    var isDir: ObjCBool = false
+    FileManager.default.fileExists(atPath: picked.path, isDirectory: &isDir)
+    if !isDir.boolValue {
+      do {
+        source = try unpackArchive(picked)
+        tempUnpackDir = source
+      } catch {
+        message = "Cannot read archive: \(error.localizedDescription)"
+        return
+      }
+    }
     let manifestURL = source.appendingPathComponent("manifest.json")
     guard let data = try? Data(contentsOf: manifestURL),
       let manifest = try? JSONDecoder().decode(ExtensionManifestIOS.self, from: data),
@@ -526,6 +545,43 @@ struct BrowserShell: View {
       message =
         "Extension imported disabled. Its declared permissions are shown in the list and granted when you enable it. Compatibility remains limited."
     } catch { message = "Import failed: \(error.localizedDescription)" }
+  }
+  private func cleanUpTempUnpack() {
+    if let t = tempUnpackDir {
+      let base = FileManager.default.temporaryDirectory.path
+      var d = t
+      while d.deletingLastPathComponent().standardizedFileURL.path != base && d.path.count > base.count { d = d.deletingLastPathComponent() }
+      try? FileManager.default.removeItem(at: d)
+    }
+    tempUnpackDir = nil
+  }
+  /// Giải nén .zip / .crx (CRX2/CRX3, không kiểm tra chữ ký) vào thư mục tạm.
+  private func unpackArchive(_ file: URL) throws -> URL {
+    var bytes = [UInt8](try Data(contentsOf: file))
+    if bytes.count > 16, Array(bytes[0..<4]) == [0x43, 0x72, 0x32, 0x34] {  // "Cr24"
+      func u32(_ o: Int) -> Int {
+        Int(bytes[o]) | Int(bytes[o + 1]) << 8 | Int(bytes[o + 2]) << 16 | Int(bytes[o + 3]) << 24
+      }
+      let version = u32(4)
+      let start = version == 3 ? 12 + u32(8) : 16 + u32(8) + u32(12)
+      guard version == 2 || version == 3, start < bytes.count else { throw ZipError.bad("CRX header") }
+      bytes = Array(bytes[start...])
+    }
+    let tmp = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let out = tmp.appendingPathComponent("ext", isDirectory: true)
+    try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+    try ZipExtractor.extract(bytes, to: out)
+    // Nếu zip chỉ có 1 thư mục gốc (không có manifest.json ở gốc) thì đi vào trong.
+    if !FileManager.default.fileExists(atPath: out.appendingPathComponent("manifest.json").path),
+      let items = try? FileManager.default.contentsOfDirectory(atPath: out.path), items.count == 1
+    {
+      let inner = out.appendingPathComponent(items[0], isDirectory: true)
+      if FileManager.default.fileExists(atPath: inner.appendingPathComponent("manifest.json").path) {
+        return inner
+      }
+    }
+    return out
   }
   private func popupFile(for extn: WebExtension, relative: String) -> URL? {
     let root = URL(fileURLWithPath: extn.rootPath, isDirectory: true).resolvingSymlinksInPath()
@@ -658,5 +714,66 @@ struct ExtensionManifestIOS: Decodable {
   struct Background: Decodable {
     let serviceWorker: String?
     enum CodingKeys: String, CodingKey { case serviceWorker = "service_worker" }
+  }
+}
+
+enum ZipError: LocalizedError {
+  case bad(String)
+  var errorDescription: String? { if case .bad(let m) = self { return "Invalid ZIP (\(m))" }; return nil }
+}
+
+/// ZIP extractor tối giản: chỉ hỗ trợ method 0 (stored) và 8 (deflate).
+enum ZipExtractor {
+  static func extract(_ b: [UInt8], to dest: URL) throws {
+    func u16(_ o: Int) -> Int { Int(b[o]) | Int(b[o + 1]) << 8 }
+    func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
+    guard b.count > 22 else { throw ZipError.bad("too small") }
+    var eocd = -1
+    var i = b.count - 22
+    while i >= max(0, b.count - 22 - 65535) {
+      if u32(i) == 0x0605_4b50 { eocd = i; break }
+      i -= 1
+    }
+    guard eocd >= 0 else { throw ZipError.bad("no end record") }
+    let count = u16(eocd + 10)
+    var p = u32(eocd + 16)
+    var total = 0
+    let root = dest.standardizedFileURL.path
+    for _ in 0..<count {
+      guard p + 46 <= b.count, u32(p) == 0x0201_4b50 else { throw ZipError.bad("central dir") }
+      let method = u16(p + 10), csize = u32(p + 20), usize = u32(p + 24)
+      let nlen = u16(p + 28), elen = u16(p + 30), clen = u16(p + 32), lho = u32(p + 42)
+      guard p + 46 + nlen <= b.count else { throw ZipError.bad("name") }
+      let name = String(decoding: b[(p + 46)..<(p + 46 + nlen)], as: UTF8.self)
+      p += 46 + nlen + elen + clen
+      if name.hasSuffix("/") { continue }
+      let parts = name.split(separator: "/", omittingEmptySubsequences: true)
+      guard !name.hasPrefix("/"), !name.contains("\\"), !parts.contains(".."), !parts.isEmpty
+      else { throw ZipError.bad("unsafe path") }
+      total += usize
+      guard total <= 100_000_000 else { throw ZipError.bad("too large") }
+      guard lho + 30 <= b.count, u32(lho) == 0x0403_4b50 else { throw ZipError.bad("local header") }
+      let ds = lho + 30 + u16(lho + 26) + u16(lho + 28)
+      guard ds + csize <= b.count else { throw ZipError.bad("data range") }
+      var data = Data()
+      if method == 0 {
+        data = Data(b[ds..<(ds + csize)])
+      } else if method == 8 {
+        if usize > 0 {
+          let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: usize)
+          defer { dst.deallocate() }
+          let n = b[ds..<(ds + csize)].withUnsafeBufferPointer {
+            compression_decode_buffer(dst, usize, $0.baseAddress!, csize, nil, COMPRESSION_ZLIB)
+          }
+          guard n == usize else { throw ZipError.bad("inflate \(name)") }
+          data = Data(bytes: dst, count: usize)
+        }
+      } else { throw ZipError.bad("method \(method)") }
+      let target = dest.appendingPathComponent(parts.joined(separator: "/")).standardizedFileURL
+      guard target.path.hasPrefix(root + "/") else { throw ZipError.bad("unsafe path") }
+      try FileManager.default.createDirectory(
+        at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try data.write(to: target)
+    }
   }
 }
