@@ -14,6 +14,7 @@ struct BrowserShell: View {
   @State private var showExtensions = false
   @State private var showFolderPicker = false
   @State private var tempUnpackDir: URL? = nil
+  @State private var pickerTypes: [UTType] = [.folder]
   @State private var showBookmarks = false
   @State private var showHistory = false
   @State private var showEnableConfirmation = false
@@ -106,7 +107,7 @@ struct BrowserShell: View {
     }
     .fileImporter(
       isPresented: $showFolderPicker,
-      allowedContentTypes: [.folder, .zip, UTType(filenameExtension: "crx") ?? .data],
+      allowedContentTypes: pickerTypes,
       allowsMultipleSelection: false, onCompletion: importExtensionFolder
     )
     .confirmationDialog(
@@ -422,10 +423,10 @@ struct BrowserShell: View {
     NavigationStack {
       List {
         Section {
-          Button("Import extension (folder / .zip / .crx)") {
-            showExtensions = false
-            // Đợi sheet đóng hẳn rồi mới mở bộ chọn, nếu không iOS sẽ bỏ qua yêu cầu.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { showFolderPicker = true }
+          Button("Import extension folder") { openPicker([.folder]) }
+          Button("Import extension file (.zip / .crx)") {
+            let crx = UTType(filenameExtension: "crx", conformingTo: .data) ?? .data
+            openPicker([.zip, crx, .data])
           }
           Text(
             "Unpacked Manifest V3 extensions only. Content scripts, CSS, popup pages, and basic storage are supported; compatibility is limited."
@@ -475,6 +476,14 @@ struct BrowserShell: View {
         ToolbarItem(placement: .topBarTrailing) { Button("Done") { showExtensions = false } }
       }
     }
+  }
+  /// Chọn thư mục và chọn file phải tách riêng: nếu trộn `.folder` với loại file,
+  /// iOS chỉ cho duyệt vào thư mục mà không hiện nút "Open" để chọn nó.
+  private func openPicker(_ types: [UTType]) {
+    pickerTypes = types
+    showExtensions = false
+    // Đợi sheet đóng hẳn rồi mới mở bộ chọn, nếu không iOS sẽ bỏ qua yêu cầu.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { showFolderPicker = true }
   }
   private func importExtensionFolder(_ result: Result<[URL], Error>) {
     guard case .success(let urls) = result, let picked = urls.first else { return }
