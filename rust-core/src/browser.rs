@@ -55,10 +55,7 @@ impl BrowserCore {
     }
 
     /// Legacy helper – respects both matches and exclude_matches.
-    pub fn content_scripts_for(
-        &self,
-        address: &str,
-    ) -> Result<Vec<(String, Vec<String>)>, String> {
+    pub fn content_scripts_for(&self, address: &str) -> Result<Vec<(String, Vec<String>)>, String> {
         let bundles = self.injection_bundles_for(address)?;
         Ok(bundles
             .into_iter()
@@ -66,19 +63,13 @@ impl BrowserCore {
             .collect())
     }
 
-    pub fn injection_bundles_for(
-        &self,
-        address: &str,
-    ) -> Result<Vec<InjectionBundle>, String> {
+    pub fn injection_bundles_for(&self, address: &str) -> Result<Vec<InjectionBundle>, String> {
         let url = normalize_address(address)?;
         let mut bundles = Vec::new();
 
         for ext in self.extensions.all().iter().filter(|e| e.enabled) {
             for cs in &ext.content_scripts {
-                let matched = cs
-                    .matches
-                    .iter()
-                    .any(|p| host_pattern_matches(p, &url));
+                let matched = cs.matches.iter().any(|p| host_pattern_matches(p, &url));
                 let excluded = cs
                     .exclude_matches
                     .iter()
@@ -97,10 +88,7 @@ impl BrowserCore {
                             .iter()
                             .map(|f| format!("{}/{}", ext.root, f))
                             .collect(),
-                        run_at: cs
-                            .run_at
-                            .clone()
-                            .unwrap_or_else(|| "document_idle".into()),
+                        run_at: cs.run_at.clone().unwrap_or_else(|| "document_idle".into()),
                     });
                 }
             }
@@ -242,8 +230,14 @@ mod tests {
     fn match_patterns_respect_host_and_path_boundaries() {
         let page = Url::parse("https://sub.example.test/public/page").unwrap();
         assert!(host_pattern_matches("https://*.example.test/*", &page));
-        assert!(host_pattern_matches("https://sub.example.test/public/*", &page));
-        assert!(!host_pattern_matches("https://example.test/private/*", &page));
+        assert!(host_pattern_matches(
+            "https://sub.example.test/public/*",
+            &page
+        ));
+        assert!(!host_pattern_matches(
+            "https://example.test/private/*",
+            &page
+        ));
 
         let other = Url::parse("https://notexample.test/public/page").unwrap();
         assert!(!host_pattern_matches("https://*.example.test/*", &other));
