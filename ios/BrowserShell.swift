@@ -12,9 +12,7 @@ struct BrowserShell: View {
   @State private var input = "https://www.google.com"
   @State private var showTabs = false
   @State private var showExtensions = false
-  @State private var showFolderPicker = false
   @State private var tempUnpackDir: URL? = nil
-  @State private var pickerTypes: [UTType] = [.folder]
   @State private var showBookmarks = false
   @State private var showHistory = false
   @State private var showEnableConfirmation = false
@@ -105,11 +103,6 @@ struct BrowserShell: View {
     .sheet(item: $popupItem) { item in
       ExtensionPopupView(fileURL: item.url, rootURL: item.rootURL).ignoresSafeArea()
     }
-    .fileImporter(
-      isPresented: $showFolderPicker,
-      allowedContentTypes: pickerTypes,
-      allowsMultipleSelection: false, onCompletion: importExtensionFolder
-    )
     .confirmationDialog(
       "Enable extension?", isPresented: $showEnableConfirmation, titleVisibility: .visible
     ) {
@@ -423,11 +416,12 @@ struct BrowserShell: View {
     NavigationStack {
       List {
         Section {
-          Button("Import extension folder") { openPicker([.folder]) }
+          Button("Import extension folder") { openPicker([.folder], asCopy: false) }
           Button("Import extension file (.zip / .crx)") {
             let crx = UTType(filenameExtension: "crx", conformingTo: .data) ?? .data
-            openPicker([.zip, crx, .data])
+            openPicker([.zip, crx, .data], asCopy: true)
           }
+          Button("Import from app's Files folder (Import)") { importFromDocumentsFolder() }
           Text(
             "Unpacked Manifest V3 extensions only. Content scripts, CSS, popup pages, and basic storage are supported; compatibility is limited."
           ).font(.footnote).foregroundStyle(.secondary)
@@ -477,13 +471,33 @@ struct BrowserShell: View {
       }
     }
   }
-  /// Chọn thư mục và chọn file phải tách riêng: nếu trộn `.folder` với loại file,
-  /// iOS chỉ cho duyệt vào thư mục mà không hiện nút "Open" để chọn nó.
-  private func openPicker(_ types: [UTType]) {
-    pickerTypes = types
+  /// Mở bộ chọn file bằng UIKit trực tiếp, tránh xung đột với các sheet của SwiftUI.
+  private func openPicker(_ types: [UTType], asCopy: Bool) {
     showExtensions = false
-    // Đợi sheet đóng hẳn rồi mới mở bộ chọn, nếu không iOS sẽ bỏ qua yêu cầu.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { showFolderPicker = true }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+      DocumentPicker.present(types: types, asCopy: asCopy) { url in
+        importExtensionFolder(.success([url]))
+      }
+    }
+  }
+  /// Không cần bộ chọn: chép extension vào Files > On My iPhone > RustBrowser > Import.
+  private func importFromDocumentsFolder() {
+    let fm = FileManager.default
+    guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+    let inbox = docs.appendingPathComponent("Import", isDirectory: true)
+    try? fm.createDirectory(at: inbox, withIntermediateDirectories: true)
+    let items = (try? fm.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil)) ?? []
+    let candidates = items.filter { url in
+      var isDir: ObjCBool = false
+      fm.fileExists(atPath: url.path, isDirectory: &isDir)
+      return isDir.boolValue || ["zip", "crx"].contains(url.pathExtension.lowercased())
+    }
+    guard !candidates.isEmpty else {
+      message =
+        "The Import folder is empty. In the Files app open On My iPhone > RustBrowser > Import and copy an extension folder, .zip or .crx there."
+      return
+    }
+    for url in candidates { importExtensionFolder(.success([url])) }
   }
   private func importExtensionFolder(_ result: Result<[URL], Error>) {
     guard case .success(let urls) = result, let picked = urls.first else { return }
@@ -784,5 +798,38 @@ enum ZipExtractor {
         at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
       try data.write(to: target)
     }
+  }
+}
+
+enum DocumentPicker {
+  private static var delegate: PickerDelegate?
+  static func clear() { delegate = nil }
+  static func present(types: [UTType], asCopy: Bool, onPick: @escaping (URL) -> Void) {
+    guard
+      let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+        .first(where: { $0.activationState == .foregroundActive }),
+      var top = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
+    else { return }
+    while let next = top.presentedViewController { top = next }
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: asCopy)
+    picker.allowsMultipleSelection = false
+    let d = PickerDelegate { url in
+      delegate = nil
+      onPick(url)
+    }
+    delegate = d
+    picker.delegate = d
+    top.present(picker, animated: true)
+  }
+}
+
+final class PickerDelegate: NSObject, UIDocumentPickerDelegate {
+  private let onPick: (URL) -> Void
+  init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    if let url = urls.first { onPick(url) }
+  }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    DocumentPicker.clear()
   }
 }
