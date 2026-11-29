@@ -70,3 +70,47 @@ jobs:
           path: |
             ~/Library/Developer/Xcode/DerivedData/**/Logs/Build/*.xcactivitylog
           if-no-files-found: ignore
+  ios-ipa:
+    name: Build unsigned IPA (device)
+    runs-on: macos-15
+    needs: ios-build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+
+      - name: Build Rust static library for iOS
+        run: |
+          chmod +x scripts/build-rust-ios.sh
+          ./scripts/build-rust-ios.sh
+
+      - name: Use device library
+        run: cp ios/Vendor/RustCore/lib/ios-arm64/librust_browser_core.a ios/Vendor/RustCore/lib/librust_browser_core.a
+
+      - name: Build for device (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/RustBrowser.xcodeproj \
+            -scheme RustBrowser \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/RustBrowser.app Payload/
+          zip -qr RustBrowser.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RustBrowser-ipa
+          path: RustBrowser.ipa
