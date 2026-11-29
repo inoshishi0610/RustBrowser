@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "RustBrowser Demo Tools",
+  "version": "1.0.0",
+  "description": "A small sample content script for testing the browser's basic injector.",
+  "permissions": [],
+  "host_permissions": ["https://example.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://example.com/*"],
+      "exclude_matches": ["https://example.com/private/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Demo Tools"
+  }
+}

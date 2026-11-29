@@ -1,0 +1,12 @@
+[data-rustbrowser-demo="1"] {
+  position: fixed;
+  z-index: 2147483647;
+  left: 12px;
+  bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #202938;
+  color: white;
+  font: 13px system-ui, sans-serif;
+  box-shadow: 0 3px 14px #0004;
+}

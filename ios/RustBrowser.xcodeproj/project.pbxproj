@@ -1,0 +1,227 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000011 /* BrowserShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000001 /* BrowserShell.swift */; };
+		A00000000000000000000012 /* BrowserWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000002 /* BrowserWebView.swift */; };
+		A00000000000000000000013 /* RustBrowserApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000003 /* RustBrowserApp.swift */; };
+		A0000000000000000000001A /* RustBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000019 /* RustBridge.swift */; };
+		A0000000000000000000001C /* librust_browser_core.a in Frameworks */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001B /* librust_browser_core.a */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000001 /* BrowserShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserShell.swift; sourceTree = "<group>"; };
+		A00000000000000000000002 /* BrowserWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserWebView.swift; sourceTree = "<group>"; };
+		A00000000000000000000003 /* RustBrowserApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustBrowserApp.swift; sourceTree = "<group>"; };
+		A00000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A00000000000000000000005 /* RustBrowser.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RustBrowser.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000019 /* RustBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustBridge.swift; sourceTree = "<group>"; };
+		A0000000000000000000001B /* librust_browser_core.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = librust_browser_core.a; path = Vendor/RustCore/lib/librust_browser_core.a; sourceTree = "<group>"; };
+		A0000000000000000000001D /* RustBrowser-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "RustBrowser-Bridging-Header.h"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A0000000000000000000001E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A0000000000000000000001C /* librust_browser_core.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00000000000000000000006 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000001 /* BrowserShell.swift */,
+				A00000000000000000000002 /* BrowserWebView.swift */,
+				A00000000000000000000003 /* RustBrowserApp.swift */,
+				A00000000000000000000019 /* RustBridge.swift */,
+				A0000000000000000000001D /* RustBrowser-Bridging-Header.h */,
+			);
+			path = .;
+			sourceTree = "<group>";
+		};
+		A00000000000000000000007 /* Root */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000006 /* Sources */,
+				A00000000000000000000004 /* Info.plist */,
+				A0000000000000000000001B /* librust_browser_core.a */,
+				A00000000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000005 /* RustBrowser.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000014 /* RustBrowser */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000015 /* Build configuration list for PBXNativeTarget "RustBrowser" */;
+			buildPhases = (
+				A00000000000000000000010 /* Sources */,
+				A0000000000000000000001E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RustBrowser;
+			productName = RustBrowser;
+			productReference = A00000000000000000000005 /* RustBrowser.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000018 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = A00000000000000000000019 /* Build configuration list for PBXProject "RustBrowser" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A00000000000000000000007 /* Root */;
+			productRefGroup = A00000000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00000000000000000000014 /* RustBrowser */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A00000000000000000000010 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000011 /* BrowserShell.swift in Sources */,
+				A00000000000000000000012 /* BrowserWebView.swift in Sources */,
+				A00000000000000000000013 /* RustBrowserApp.swift in Sources */,
+				A0000000000000000000001A /* RustBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A00000000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LIBRARY_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/Vendor/RustCore/lib",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/Vendor/RustCore/include",
+					"$(inherited)",
+				);
+				OTHER_LDFLAGS = (
+					"-lrust_browser_core",
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.RustBrowser;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "RustBrowser-Bridging-Header.h";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A00000000000000000000017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LIBRARY_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/Vendor/RustCore/lib",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/Vendor/RustCore/include",
+					"$(inherited)",
+				);
+				OTHER_LDFLAGS = (
+					"-lrust_browser_core",
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.RustBrowser;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "RustBrowser-Bridging-Header.h";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A00000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+			};
+			name = Debug;
+		};
+		A00000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000000015 /* Build configuration list for PBXNativeTarget "RustBrowser" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000016 /* Debug */,
+				A00000000000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000019 /* Build configuration list for PBXProject "RustBrowser" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000020 /* Debug */,
+				A00000000000000000000021 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000018 /* Project object */;
+}

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Sample extension",
+  "version": "1.0.0",
+  "description": "Example metadata only",
+  "permissions": ["storage"],
+  "host_permissions": ["https://example.com/*"],
+  "content_scripts": [{
+    "matches": ["https://example.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "action": {"default_popup": "popup.html", "default_title": "Sample"}
+}
