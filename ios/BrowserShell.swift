@@ -131,7 +131,7 @@ struct BrowserShell: View {
     } message: {
       Text(message ?? "")
     }
-    .onAppear(restoreData)
+    .onAppear { restoreData() }
   }
 
   private var extensionSignature: String {
@@ -258,17 +258,15 @@ struct BrowserShell: View {
     return try? JSONDecoder().decode(type, from: data)
   }
 
-  private var tabList: some View {
-    NavigationStack {
-      List {
-        ForEach(tabs) { tab in
+  @ViewBuilder
+  private func tabRow(_ tab: BrowserTab) -> some View {
           HStack(spacing: 12) {
             Button {
               selectTab(tab)
             } label: {
               HStack(spacing: 10) {
                 Image(systemName: tab.privateMode ? "eye.slash.fill" : "globe")
-                  .foregroundStyle(tab.privateMode ? .purple : .accentColor)
+                  .foregroundStyle(tab.privateMode ? Color.purple : Color.accentColor)
                   .frame(width: 22)
                 VStack(alignment: .leading, spacing: 3) {
                   Text(tab.title)
@@ -285,7 +283,7 @@ struct BrowserShell: View {
             Spacer(minLength: 8)
             if tab.id == activeTabID {
               Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.accentColor)
+                .foregroundStyle(Color.accentColor)
                 .font(.body)
             }
             Button(role: .destructive) {
@@ -297,6 +295,12 @@ struct BrowserShell: View {
             .buttonStyle(.plain)
           }
           .padding(.vertical, 2)
+  }
+  private var tabList: some View {
+    NavigationStack {
+      List {
+        ForEach(tabs) { tab in
+          tabRow(tab)
         }
       }
       .navigationTitle("Tabs (\(tabs.count))")

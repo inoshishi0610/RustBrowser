@@ -265,10 +265,11 @@ struct BrowserWebView: UIViewRepresentable {
           let senderData = try? JSONSerialization.data(withJSONObject: senderObject, options: [.fragmentsAllowed])
           let senderJSON = String(data: senderData ?? Data("{}".utf8), encoding: .utf8) ?? "{}"
           let js = "window.__rbDispatchRuntimeMessage(\(messageJSON),\(senderJSON));"
-          webView.evaluateJavaScript(js, in: nil, contentWorld: world) { value, _ in
+          webView.evaluateJavaScript(js, in: nil, in: world) { result in
+            let value: Any? = try? result.get()
             let responseJSON = (try? JSONSerialization.data(withJSONObject: value ?? NSNull(), options: [.fragmentsAllowed])) ?? Data("null".utf8)
             let response = String(data: responseJSON, encoding: .utf8) ?? "null"
-            webView.evaluateJavaScript("window.__rbRuntimeResponse(\(id),\(response),null);", in: nil, contentWorld: self.world) { _, _ in }
+            webView.evaluateJavaScript("window.__rbRuntimeResponse(\(id),\(response),null);", in: nil, in: self.world) { _ in }
           }
           return
         } else { error = "Could not serialize message." }
@@ -291,10 +292,11 @@ struct BrowserWebView: UIViewRepresentable {
           let senderData = try? JSONSerialization.data(withJSONObject: ["tab": ["id": 1, "url": currentURL.absoluteString, "title": webView.title ?? currentURL.host ?? "Tab"]], options: [.fragmentsAllowed])
           let senderJSON = String(data: senderData ?? Data("{}".utf8), encoding: .utf8) ?? "{}"
           let js = "window.__rbDispatchRuntimeMessage(\(messageJSON),\(senderJSON));"
-          webView.evaluateJavaScript(js, in: nil, contentWorld: world) { value, _ in
+          webView.evaluateJavaScript(js, in: nil, in: world) { result in
+            let value: Any? = try? result.get()
             let data = (try? JSONSerialization.data(withJSONObject: value ?? NSNull(), options: [.fragmentsAllowed])) ?? Data("null".utf8)
             let response = String(data: data, encoding: .utf8) ?? "null"
-            webView.evaluateJavaScript("window.__rbRuntimeResponse(\(id),\(response),null);", in: nil, contentWorld: self.world) { _, _ in }
+            webView.evaluateJavaScript("window.__rbRuntimeResponse(\(id),\(response),null);", in: nil, in: self.world) { _ in }
           }
           return
         } else { error = "Could not serialize tab message." }
@@ -306,7 +308,7 @@ struct BrowserWebView: UIViewRepresentable {
       let errorJSON = (try? JSONSerialization.data(withJSONObject: errorObject, options: [.fragmentsAllowed])) ?? Data("null".utf8)
       let errorString = String(data: errorJSON, encoding: .utf8) ?? "null"
       let script = "window.__rbRuntimeResponse(\(id),\(resultString),\(errorString));"
-      webView.evaluateJavaScript(script, in: nil, contentWorld: world) { _, _ in }
+      webView.evaluateJavaScript(script, in: nil, in: world) { _ in }
     }
   }
   final class ExtensionStorageBridge: NSObject, WKScriptMessageHandler {
@@ -338,7 +340,7 @@ struct BrowserWebView: UIViewRepresentable {
         } else if let list = keys as? [String] {
           result = store.filter { list.contains($0.key) }
         } else if let dict = keys as? [String: Any] {
-          result = dict.mapValues { store[$0.key] ?? $0.value }
+          result = Dictionary(uniqueKeysWithValues: dict.map { ($0.key, store[$0.key] ?? $0.value) })
         }
       case "set":
         if let items = payload["items"] as? [String: Any] {
@@ -362,7 +364,7 @@ struct BrowserWebView: UIViewRepresentable {
         ?? Data("{}".utf8)
       let encoded = String(data: json, encoding: .utf8) ?? "{}"
       let js = "window.__rbStorageResponse(\(id), \(encoded))"
-      webView.evaluateJavaScript(js, in: nil, contentWorld: world) { _, _ in }
+      webView.evaluateJavaScript(js, in: nil, in: world) { _ in }
     }
   }
 }
