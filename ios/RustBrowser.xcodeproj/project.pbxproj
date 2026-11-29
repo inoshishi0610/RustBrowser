@@ -95,7 +95,7 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 1600;
 			};
-			buildConfigurationList = A00000000000000000000019 /* Build configuration list for PBXProject "RustBrowser" */;
+			buildConfigurationList = A00000000000000000000022 /* Build configuration list for PBXProject "RustBrowser" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -212,7 +212,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A00000000000000000000019 /* Build configuration list for PBXProject "RustBrowser" */ = {
+		A00000000000000000000022 /* Build configuration list for PBXProject "RustBrowser" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A00000000000000000000020 /* Debug */,

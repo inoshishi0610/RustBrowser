@@ -40,12 +40,7 @@ impl TabStore {
         }
     }
 
-    pub fn update(
-        &mut self,
-        id: &str,
-        url: Url,
-        title: Option<&str>,
-    ) -> Result<(), String> {
+    pub fn update(&mut self, id: &str, url: Url, title: Option<&str>) -> Result<(), String> {
         let t = self
             .tabs
             .iter_mut()
